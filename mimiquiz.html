@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mimi Quiz 💖</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <style>
+    body { 
+      font-family: 'Poppins', sans-serif; 
+      overflow: hidden;
+    }
+    .title-font { font-family: 'Playfair Display', serif; }
+    .card {
+      background: linear-gradient(135deg, #fce7f3, #f8fafc);
+      box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1);
+    }
+
+    /* Chuva de pétalas */
+    .petals {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: -1;
+      overflow: hidden;
+    }
+    .petal {
+      position: absolute;
+      font-size: 20px;
+      opacity: 0.85;
+      animation: fall linear infinite;
+      user-select: none;
+    }
+    @keyframes fall {
+      to {
+        transform: translateY(105vh) rotate(720deg);
+      }
+    }
+
+    /* Botões redondos de navegação */
+    .question-btn {
+      width: 42px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      font-weight: 600;
+      transition: all 0.2s;
+      border: 2px solid #fbcfe8;
+    }
+  </style>
+</head>
+<body class="bg-pink-50 min-h-screen relative">
+
+  <!-- Chuva de pétalas -->
+  <div class="petals" id="petals-container"></div>
+
+  <!-- Tela inicial -->
+  <div id="start-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="text-center card p-12 rounded-3xl max-w-md w-full border border-pink-200">
+      <div class="text-8xl mb-6 animate-bounce">💖</div>
+      <h1 class="title-font text-5xl font-bold text-pink-600 mb-3">Mimi Quiz</h1>
+      <p class="text-pink-500 text-xl">O quanto você realmente conhece a Mimi?</p>
+      
+      <button onclick="startQuiz()" 
+              class="mt-10 bg-pink-600 hover:bg-pink-700 text-white font-semibold text-xl px-14 py-5 rounded-2xl transition-all transform hover:scale-105 active:scale-95 shadow-lg">
+        Começar o Quiz
+      </button>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div id="quiz-screen" class="hidden min-h-screen bg-pink-50 py-8">
+    <div class="max-w-2xl mx-auto px-4">
+      
+      <!-- Botões redondos de perguntas -->
+      <div class="mb-8 flex justify-center gap-3 flex-wrap" id="question-nav"></div>
+
+      <div class="mb-8">
+        <div class="flex justify-between text-sm text-pink-500 mb-2 font-medium">
+          <span id="current-question">1</span>
+          <span id="total-questions">10</span>
+        </div>
+        <div class="h-3 bg-pink-100 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-pink-600 w-0 transition-all duration-500"></div>
+        </div>
+      </div>
+
+      <div class="card p-8 rounded-3xl">
+        <div class="text-pink-600 text-sm font-medium mb-4">PERGUNTA <span id="question-number">1</span>/10</div>
+        <h2 id="question-text" class="text-2xl font-semibold text-gray-800 leading-relaxed mb-8"></h2>
+        <div id="options" class="space-y-3"></div>
+      </div>
+
+      <!-- Botão voltar -->
+      <div class="flex justify-center mt-8">
+        <button onclick="goHome()" 
+                class="flex items-center gap-2 text-pink-500 hover:text-pink-700 font-medium px-6 py-3 rounded-2xl transition-all">
+          ← Voltar ao Início
+        </button>
+      </div>
+
+      <div id="feedback" class="hidden mt-6 text-center py-4 px-6 rounded-2xl font-medium text-lg"></div>
+    </div>
+  </div>
+
+  <!-- Resultado -->
+  <div id="result-screen" class="hidden min-h-screen flex items-center justify-center bg-pink-50 p-4">
+    <div class="text-center card p-10 rounded-3xl max-w-md w-full">
+      <div id="result-emoji" class="text-8xl mb-6"></div>
+      <h2 class="text-4xl font-bold text-pink-600 mb-2">Resultado</h2>
+      <p class="text-gray-600 mb-6">Você acertou <span id="score" class="font-bold text-5xl text-pink-600">0</span>/10</p>
+      
+      <div id="result-message" class="text-lg text-gray-700 mb-8"></div>
+      
+      <button onclick="restartQuiz()" 
+              class="bg-pink-600 hover:bg-pink-700 text-white font-semibold px-12 py-4 rounded-2xl transition-all mb-4">
+        Jogar Novamente
+      </button>
+      
+      <button onclick="goHome()" 
+              class="flex items-center gap-2 mx-auto text-pink-500 hover:text-pink-700 font-medium px-6 py-3 rounded-2xl transition-all">
+        ← Voltar ao Início
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const questions = [
+      { question: "Qual a cor favorita da Mimi?", options: ["Rosa pastel", "Azul bebê", "Roxo", "Verde menta"], answer: 0 },
+      { question: "Qual o número favorito da Mimi?", options: ["7", "13", "2", "4"], answer: 2 },
+      { question: "Qual o animal favorito da Mimi?", options: ["Gato", "Panda Vermelho", "Cachorro", "Coelho"], answer: 1 },
+      { question: "Quando é o aniversário da Mimi?", options: ["15/03", "28/12", "07/11", "22/05"], answer: 1 },
+      { question: "Quem é a pessoa que mais ama a Mimi no mundo?", options: ["A mãe dela", "A melhor amiga", "Namorado dela", "Ela mesma"], answer: 2 },
+      { question: "Qual o hobby favorito da Mimi?", options: ["Ver séries", "Dormir", "Comer doces", "Fazer skincare"], answer: 1 },
+      { question: "Qual a série favorita da Mimi?", options: ["The Office", "Twin Peaks", "Euphoria", "Stranger Things"], answer: 1 },
+      { question: "Qual o jogo favorito da Mimi?", options: ["The Last of Us", "Life is Strange", "Stardew Valley", "Animal Crossing"], answer: 1 },
+      { question: "Qual é a cantora favorita da Mimi?", options: ["Billie Eilish", "Lana Del Rey", "Ethel Cain", "Taylor Swift"], answer: 2 },
+      { question: "Qual é o personagem favorito de todos dela?", 
+        options: ["Laura Palmer (Twin Peaks)", "Dale Cooper (Twin Peaks)", "Walter White (Breaking Bad)", "Eleven (Stranger Things)"], 
+        answer: 1 }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+    let answered = new Array(questions.length).fill(false);
+
+    function createPetals() {
+      const container = document.getElementById('petals-container');
+      for (let i = 0; i < 45; i++) {
+        const petal = document.createElement('div');
+        petal.className = 'petal';
+        petal.textContent = Math.random() > 0.5 ? '🌸' : '💖';
+        petal.style.left = Math.random() * 100 + 'vw';
+        petal.style.animationDuration = (Math.random() * 8 + 10) + 's';
+        petal.style.animationDelay = '-' + Math.random() * 20 + 's';
+        petal.style.fontSize = (Math.random() * 16 + 18) + 'px';
+        container.appendChild(petal);
+      }
+    }
+
+    function startQuiz() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('quiz-screen').classList.remove('hidden');
+      currentQuestion = 0;
+      score = 0;
+      answered.fill(false);
+      createQuestionNav();
+      showQuestion();
+    }
+
+    function createQuestionNav() {
+      const nav = document.getElementById('question-nav');
+      nav.innerHTML = '';
+      for (let i = 0; i < questions.length; i++) {
+        const btn = document.createElement('button');
+        btn.className = `question-btn text-pink-600 hover:bg-pink-100`;
+        btn.textContent = i + 1;
+        btn.onclick = () => jumpToQuestion(i);
+        nav.appendChild(btn);
+      }
+    }
+
+    function jumpToQuestion(index) {
+      currentQuestion = index;
+      showQuestion();
+    }
+
+    function showQuestion() {
+      const q = questions[currentQuestion];
+      document.getElementById('question-text').textContent = q.question;
+      document.getElementById('question-number').textContent = currentQuestion + 1;
+      document.getElementById('current-question').textContent = currentQuestion + 1;
+
+      const optionsDiv = document.getElementById('options');
+      optionsDiv.innerHTML = '';
+
+      q.options.forEach((option, index) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full text-left p-5 rounded-2xl border-2 border-pink-100 hover:border-pink-400 hover:bg-pink-50 transition-all text-lg";
+        btn.textContent = option;
+        btn.onclick = () => checkAnswer(index);
+        optionsDiv.appendChild(btn);
+      });
+
+      document.getElementById('feedback').classList.add('hidden');
+      updateNav();
+      updateProgress();
+    }
+
+    function checkAnswer(selected) {
+      const q = questions[currentQuestion];
+      const buttons = document.querySelectorAll('#options button');
+      
+      buttons.forEach((btn, i) => {
+        btn.disabled = true;
+        if (i === q.answer) btn.classList.add('border-green-500', 'bg-green-50');
+        if (i === selected && i !== q.answer) btn.classList.add('border-red-500', 'bg-red-50');
+      });
+
+      if (selected === q.answer) score++;
+      answered[currentQuestion] = true;
+
+      document.getElementById('feedback').innerHTML = selected === q.answer ? 
+        '✅ <span class="text-green-600">Acertou!</span>' : 
+        '❌ <span class="text-red-600">Errou</span>';
+      document.getElementById('feedback').classList.remove('hidden');
+
+      setTimeout(() => {
+        if (currentQuestion < questions.length - 1) {
+          currentQuestion++;
+          showQuestion();
+        } else {
+          showResult();
+        }
+      }, 1600);
+    }
+
+    function updateNav() {
+      const buttons = document.querySelectorAll('#question-nav button');
+      buttons.forEach((btn, i) => {
+        if (i === currentQuestion) {
+          btn.classList.add('bg-pink-600', 'text-white', 'border-pink-600');
+        } else if (answered[i]) {
+          btn.classList.add('bg-pink-200', 'border-pink-400');
+        } else {
+          btn.classList.remove('bg-pink-600', 'text-white', 'border-pink-600', 'bg-pink-200', 'border-pink-400');
+        }
+      });
+    }
+
+    function updateProgress() {
+      const progress = ((currentQuestion + 1) / questions.length) * 100;
+      document.getElementById('progress-bar').style.width = progress + "%";
+    }
+
+    function showResult() {
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      
+      document.getElementById('score').textContent = score;
+
+      const perc = Math.round((score / questions.length) * 100);
+      let emoji = '', msg = '';
+
+      if (perc >= 90) { emoji = '🌸💖'; msg = 'Você é praticamente a Mimi! Conhece ela perfeitamente 💕'; }
+      else if (perc >= 70) { emoji = '💕'; msg = 'Muito bom! Você conhece bastante a Mimi'; }
+      else if (perc >= 50) { emoji = '😊'; msg = 'Razoável... Dá pra melhorar'; }
+      else { emoji = '🫶'; msg = 'Parece que precisa passar mais tempo com a Mimi hein'; }
+
+      document.getElementById('result-emoji').innerHTML = emoji;
+      document.getElementById('result-message').innerHTML = msg;
+    }
+
+    function goHome() {
+      document.getElementById('quiz-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('start-screen').classList.remove('hidden');
+    }
+
+    function restartQuiz() {
+      goHome();
+      setTimeout(startQuiz, 400);
+    }
+
+    window.onload = createPetals;
+  </script>
+</body>
+</html>
